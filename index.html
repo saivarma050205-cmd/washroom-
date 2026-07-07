@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Washroom Finder - Find Nearest Public Washrooms Instantly</title>
+    <meta name="description" content="Never worry about finding a clean and accessible washroom in a new place again. Locate nearby facilities instantly.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+    <!-- HERO / LANDING PAGE -->
+    <section id="hero-section" class="hero-container">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <div class="hero-logo">
+                <i class="fa-solid fa-restroom"></i>
+                <span>LooLocator</span>
+            </div>
+            <h1 id="txt-hero-title">Find the Nearest Washroom Instantly</h1>
+            <p id="txt-hero-subtitle">Never worry about finding a clean washroom in a new place again.</p>
+            
+            <div class="hero-search-box">
+                <input type="text" id="hero-search-input" placeholder="Search by city, landmark, or address...">
+                <button id="hero-search-btn" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </div>
+
+            <div class="hero-buttons">
+                <button id="btn-find-nearby" class="btn btn-primary btn-lg pulse">
+                    <i class="fa-solid fa-location-crosshairs"></i> <span id="txt-find-nearby">Find Nearby Washrooms</span>
+                </button>
+                <button id="btn-quick-emergency-hero" class="btn btn-danger btn-lg">
+                    <i class="fa-solid fa-triangle-exclamation"></i> <span id="txt-emergency-hero">Emergency Nearest</span>
+                </button>
+            </div>
+            
+            <div class="hero-features-grid">
+                <div class="hero-feature-card">
+                    <i class="fa-solid fa-map-location-dot"></i>
+                    <h3 id="txt-feat-map">Live Interactive Map</h3>
+                </div>
+                <div class="hero-feature-card">
+                    <i class="fa-solid fa-hand-holding-heart"></i>
+                    <h3 id="txt-feat-ratings">Ratings & Cleanliness</h3>
+                </div>
+                <div class="hero-feature-card">
+                    <i class="fa-solid fa-wheelchair-active"></i>
+                    <h3 id="txt-feat-access">Accessibility Filters</h3>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Simple Landing Page Footer -->
+        <footer class="hero-footer">
+            <div class="footer-links">
+                <a href="#" class="open-modal-link" data-modal="about-modal">About</a>
+                <a href="#" class="open-modal-link" data-modal="contact-modal">Contact</a>
+                <a href="#" class="open-modal-link" data-modal="privacy-modal">Privacy Policy</a>
+                <a href="#" class="open-modal-link" data-modal="terms-modal">Terms of Service</a>
+            </div>
+            <p>&copy; 2026 LooLocator. All rights reserved.</p>
+        </footer>
+    </section>
+
+    <!-- MAIN APP INTERFACE (Hidden initially, shown after click) -->
+    <div id="main-app" class="app-container hidden">
+        
+        <!-- HEADER / NAVIGATION -->
+        <header class="app-header">
+            <div class="logo-area" id="logo-home-trigger">
+                <i class="fa-solid fa-restroom"></i>
+                <span class="logo-text">LooLocator</span>
+            </div>
+            
+            <div class="header-actions">
+                <button id="btn-emergency-quick" class="btn btn-danger btn-sm emergency-btn" title="Emergency Nearest Washroom">
+                    <i class="fa-solid fa-person-running"></i> <span id="txt-emergency-btn">Emergency</span>
+                </button>
+                
+                <button id="btn-favorites-toggle" class="btn btn-secondary btn-icon" title="Favorites">
+                    <i class="fa-solid fa-heart"></i>
+                    <span class="fav-badge hidden" id="fav-badge-count">0</span>
+                </button>
+
+                <div class="language-selector">
+                    <button class="btn btn-secondary btn-icon" id="btn-lang" title="Select Language">
+                        <i class="fa-solid fa-globe"></i>
+                    </button>
+                    <div class="lang-dropdown hidden" id="lang-dropdown">
+                        <button data-lang="en">English</button>
+                        <button data-lang="es">Español</button>
+                        <button data-lang="fr">Français</button>
+                        <button data-lang="hi">हिन्दी</button>
+                    </div>
+                </div>
+
+                <button id="btn-dark-mode" class="btn btn-secondary btn-icon" title="Toggle Dark/Light Mode">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+                
+                <button id="btn-back-home" class="btn btn-outline" title="Back to Home Page">
+                    <i class="fa-solid fa-house"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- APP BODY -->
+        <main class="app-body">
+            
+            <!-- SIDEBAR / DRAWER CONTROLS -->
+            <aside class="sidebar" id="sidebar">
+                
+                <!-- SEARCH & FILTER BAR -->
+                <div class="search-filter-section">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="app-search-input" placeholder="Search city or landmark...">
+                        <button id="btn-clear-search" class="clear-btn hidden"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    
+                    <!-- Filters List -->
+                    <div class="filters-container">
+                        <button class="filter-chip" data-filter="free"><i class="fa-solid fa-hand-holding-dollar"></i> <span id="txt-filter-free">Free</span></button>
+                        <button class="filter-chip" data-filter="paid"><i class="fa-solid fa-coins"></i> <span id="txt-filter-paid">Paid</span></button>
+                        <button class="filter-chip" data-filter="open"><i class="fa-solid fa-clock"></i> <span id="txt-filter-open">Open Now</span></button>
+                        <button class="filter-chip" data-filter="accessible"><i class="fa-solid fa-wheelchair"></i> <span id="txt-filter-accessible">Accessible</span></button>
+                        <button class="filter-chip" data-filter="rated"><i class="fa-solid fa-star"></i> <span id="txt-filter-rated">4.0+ Stars</span></button>
+                    </div>
+                </div>
+
+                <!-- DYNAMIC VIEWS CONTAINER -->
+                <div class="sidebar-views">
+                    
+                    <!-- VIEW 1: WASHROOM LIST -->
+                    <div id="view-list" class="sidebar-view">
+                        <div class="view-header">
+                            <h2 id="txt-nearby-heading">Nearby Washrooms</h2>
+                            <button id="btn-report-new" class="btn btn-primary btn-sm">
+                                <i class="fa-solid fa-plus"></i> <span id="txt-report-new-btn">Add New</span>
+                            </button>
+                        </div>
+                        <div class="washroom-list" id="washroom-list-container">
+                            <!-- Items populated dynamically by JS -->
+                        </div>
+                    </div>
+
+                    <!-- VIEW 2: WASHROOM DETAIL -->
+                    <div id="view-detail" class="sidebar-view hidden">
+                        <button id="btn-detail-back" class="btn btn-link btn-back">
+                            <i class="fa-solid fa-arrow-left"></i> <span id="txt-back-list">Back to list</span>
+                        </button>
+                        
+                        <div class="detail-hero-img-placeholder" id="detail-image">
+                            <!-- Dynamic image generator or map snapshot -->
+                        </div>
+                        
+                        <div class="detail-info-card">
+                            <div class="detail-header-row">
+                                <h2 id="detail-name">Premium Public Restroom</h2>
+                                <button id="btn-fav-toggle-detail" class="btn-fav"><i class="fa-regular fa-heart"></i></button>
+                            </div>
+                            
+                            <p class="detail-address"><i class="fa-solid fa-location-dot"></i> <span id="detail-address-text">123 Street Name, City</span></p>
+                            
+                            <div class="detail-stats">
+                                <span class="stat-badge status-open" id="detail-status">Open</span>
+                                <span class="stat-badge price-free" id="detail-price">Free</span>
+                                <span class="rating-badge"><i class="fa-solid fa-star"></i> <span id="detail-rating">4.5</span> (<span id="detail-rating-count">12</span>)</span>
+                            </div>
+
+                            <div class="cleanliness-indicator">
+                                <span id="txt-cleanliness-label">Cleanliness:</span> 
+                                <span class="clean-level clean-excellent" id="detail-cleanliness">Excellent</span>
+                            </div>
+
+                            <div class="navigation-info">
+                                <div class="nav-stat">
+                                    <i class="fa-solid fa-route"></i>
+                                    <div>
+                                        <p class="nav-stat-val" id="detail-distance">150 m</p>
+                                        <p class="nav-stat-lbl" id="txt-distance-lbl">Distance</p>
+                                    </div>
+                                </div>
+                                <div class="nav-stat">
+                                    <i class="fa-solid fa-person-walking"></i>
+                                    <div>
+                                        <p class="nav-stat-val" id="detail-time">2 mins</p>
+                                        <p class="nav-stat-lbl" id="txt-walk-lbl">Walk Time</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="action-buttons-grid">
+                                <button id="btn-navigate" class="btn btn-primary">
+                                    <i class="fa-solid fa-diamond-turn-right"></i> <span id="txt-btn-navigate">Navigate</span>
+                                </button>
+                                <button id="btn-share" class="btn btn-secondary">
+                                    <i class="fa-solid fa-share-nodes"></i> <span id="txt-btn-share">Share</span>
+                                </button>
+                                <button id="btn-report-issue" class="btn btn-warning">
+                                    <i class="fa-solid fa-circle-exclamation"></i> <span id="txt-btn-report">Report Issue</span>
+                                </button>
+                            </div>
+
+                            <div class="amenities-section">
+                                <h3 id="txt-facilities-hdr">Available Facilities</h3>
+                                <div class="amenities-grid" id="detail-amenities">
+                                    <!-- Amenities icons generated dynamically -->
+                                </div>
+                            </div>
+
+                            <div class="reviews-section">
+                                <div class="reviews-hdr">
+                                    <h3 id="txt-reviews-hdr">Reviews & Ratings</h3>
+                                    <button id="btn-add-review" class="btn btn-outline btn-sm">
+                                        <i class="fa-solid fa-pen"></i> <span id="txt-write-review">Write Review</span>
+                                    </button>
+                                </div>
+                                <div class="reviews-list" id="detail-reviews-list">
+                                    <!-- Reviews list dynamically loaded -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 3: SAVED FAVORITES LIST -->
+                    <div id="view-favorites" class="sidebar-view hidden">
+                        <button id="btn-favorites-back" class="btn btn-link btn-back">
+                            <i class="fa-solid fa-arrow-left"></i> <span id="txt-back-list-fav">Back to map</span>
+                        </button>
+                        <div class="view-header">
+                            <h2 id="txt-saved-heading">Saved Washrooms</h2>
+                        </div>
+                        <div class="washroom-list" id="favorites-list-container">
+                            <!-- Favorite items populated dynamically -->
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Footer inside sidebar -->
+                <footer class="app-sidebar-footer">
+                    <div class="app-footer-links">
+                        <a href="#" class="open-modal-link" data-modal="about-modal">About</a> |
+                        <a href="#" class="open-modal-link" data-modal="contact-modal">Contact</a> |
+                        <a href="#" class="open-modal-link" data-modal="privacy-modal">Privacy</a>
+                    </div>
+                    <p>&copy; 2026 LooLocator</p>
+                </footer>
+            </aside>
+
+            <!-- MAP CONTAINER -->
+            <section class="map-section">
+                <div id="map"></div>
+                
+                <!-- Floating Map Buttons -->
+                <div class="map-floating-controls">
+                    <button id="btn-recenter" class="btn-floating" title="Recenter Location">
+                        <i class="fa-solid fa-crosshairs"></i>
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- MODAL 1: ADD REVIEW -->
+    <div class="modal-backdrop hidden" id="modal-review">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="txt-modal-review-title">Submit a Review</h3>
+                <button class="close-modal-btn" data-close="modal-review"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="form-review" class="modal-form">
+                <input type="hidden" id="review-washroom-id">
+                
+                <div class="form-group">
+                    <label id="lbl-review-rating">Rating (1-5 Stars)</label>
+                    <div class="star-rating-input">
+                        <i class="fa-star fa-regular star-btn" data-val="1"></i>
+                        <i class="fa-star fa-regular star-btn" data-val="2"></i>
+                        <i class="fa-star fa-regular star-btn" data-val="3"></i>
+                        <i class="fa-star fa-regular star-btn" data-val="4"></i>
+                        <i class="fa-star fa-regular star-btn" data-val="5"></i>
+                    </div>
+                    <input type="hidden" id="input-rating-val" required value="">
+                </div>
+                
+                <div class="form-group">
+                    <label id="lbl-review-cleanliness">Cleanliness Level</label>
+                    <select id="input-cleanliness" class="form-control" required>
+                        <option value="Excellent">Excellent</option>
+                        <option value="Good">Good</option>
+                        <option value="Average">Average</option>
+                        <option value="Poor">Poor</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label id="lbl-review-comment">Your Review</label>
+                    <textarea id="input-comment" class="form-control" rows="3" placeholder="Tell others about cleanliness, wait time, accessibility..." required></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close="modal-review" id="btn-cancel-review">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btn-submit-review">Submit Review</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: REPORT / ADD WASHROOM -->
+    <div class="modal-backdrop hidden" id="modal-report">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="txt-modal-report-title">Report / Add New Washroom</h3>
+                <button class="close-modal-btn" data-close="modal-report"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="form-report" class="modal-form">
+                <div class="form-group">
+                    <label id="lbl-report-name">Washroom Name / Location Marker</label>
+                    <input type="text" id="report-name" class="form-control" placeholder="e.g. Central Mall Public Toilet" required>
+                </div>
+
+                <div class="form-group">
+                    <label id="lbl-report-type">Price</label>
+                    <select id="report-price-type" class="form-control">
+                        <option value="Free">Free</option>
+                        <option value="Paid">Paid</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label id="lbl-report-facilities">Facilities Available</label>
+                    <div class="checkbox-grid">
+                        <label><input type="checkbox" id="facility-wheelchair"> Wheelchair Access</label>
+                        <label><input type="checkbox" id="facility-baby"> Baby Changing Station</label>
+                        <label><input type="checkbox" id="facility-water"> Drinking Water</label>
+                        <label><input type="checkbox" id="facility-male"> Male</label>
+                        <label><input type="checkbox" id="facility-female"> Female</label>
+                        <label><input type="checkbox" id="facility-unisex" checked> Unisex</label>
+                    </div>
+                </div>
+
+                <p class="form-info-note"><i class="fa-solid fa-circle-info"></i> The washroom will be pinned at your current map center location.</p>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close="modal-report" id="btn-cancel-report">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btn-submit-report">Add Washroom</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: REPORT ISSUE WITH EXISTING WASHROOM -->
+    <div class="modal-backdrop hidden" id="modal-issue">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="txt-modal-issue-title">Report Issue</h3>
+                <button class="close-modal-btn" data-close="modal-issue"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="form-issue" class="modal-form">
+                <input type="hidden" id="issue-washroom-id">
+                
+                <div class="form-group">
+                    <label id="lbl-issue-type">What is the problem?</label>
+                    <select id="input-issue-type" class="form-control" required>
+                        <option value="Dirty">Extremely Dirty</option>
+                        <option value="Closed">Closed or Out of Service</option>
+                        <option value="Missing Facilities">Facilities Incorrect/Missing</option>
+                        <option value="Wrong Location">Incorrect Location on Map</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label id="lbl-issue-description">Additional Details</label>
+                    <textarea id="input-issue-desc" class="form-control" rows="3" placeholder="Provide more details so we can update the listing..." required></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-close="modal-issue" id="btn-cancel-issue">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btn-submit-issue">Submit Report</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: SHARE DIRECTIONS & QR CODE -->
+    <div class="modal-backdrop hidden" id="modal-share">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="txt-modal-share-title">Share Washroom Location</h3>
+                <button class="close-modal-btn" data-close="modal-share"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="share-modal-body">
+                <div class="qr-container">
+                    <img id="qr-code-img" src="" alt="QR Code Directions">
+                    <p id="txt-qr-instruction">Scan this QR code to view directions on your phone.</p>
+                </div>
+                
+                <div class="share-link-box">
+                    <input type="text" id="share-url-input" readonly value="">
+                    <button id="btn-copy-url" class="btn btn-primary"><i class="fa-solid fa-copy"></i> Copy</button>
+                </div>
+                
+                <div class="social-share-buttons">
+                    <button id="btn-share-whatsapp" class="btn btn-share-social whatsapp"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+                    <button id="btn-share-friends" class="btn btn-share-social telegram"><i class="fa-solid fa-paper-plane"></i> Share Location</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: ABOUT -->
+    <div class="modal-backdrop hidden" id="about-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>About LooLocator</h3>
+                <button class="close-modal-btn" data-close="about-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-static-content">
+                <p><strong>LooLocator</strong> is a premium, community-driven platform designed to help travelers, students, families, and anyone in an unfamiliar location quickly locate clean, accessible public washrooms.</p>
+                <p>Features include real-time distance and walking estimates, details on accessibility, cleanliness feedback, and community reporting to keep information updated.</p>
+                <p>Made with &hearts; for public hygiene.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 6: CONTACT -->
+    <div class="modal-backdrop hidden" id="contact-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Contact Us</h3>
+                <button class="close-modal-btn" data-close="contact-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-static-content">
+                <p>Have suggestions, questions, or partnerships in mind? Reach out to our support team:</p>
+                <ul>
+                    <li><i class="fa-solid fa-envelope"></i> support@loolocator.com</li>
+                    <li><i class="fa-solid fa-phone"></i> +1 (800) 555-LOOS</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 7: PRIVACY POLICY -->
+    <div class="modal-backdrop hidden" id="privacy-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Privacy Policy</h3>
+                <button class="close-modal-btn" data-close="privacy-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-static-content">
+                <p>LooLocator uses your device's location services to show nearby public washrooms. We do not store your search history, coordinates, or personal location data on our servers. All favorites and settings are saved locally on your device.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 8: TERMS OF SERVICE -->
+    <div class="modal-backdrop hidden" id="terms-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Terms of Service</h3>
+                <button class="close-modal-btn" data-close="terms-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-static-content">
+                <p>Users are expected to report facilities accurately and post helpful, honest reviews. Abusive, spam, or false reporting will result in temporary or permanent IP bans from editing community listings.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Custom JS -->
+    <script src="app.js"></script>
+</body>
+</html>
